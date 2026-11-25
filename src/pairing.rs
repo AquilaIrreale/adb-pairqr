@@ -2,6 +2,7 @@
 //! its QR codes.
 
 use anyhow::Context;
+use qrcode::{EcLevel, QrCode};
 use rand::SeedableRng;
 use rand::rngs::{StdRng, SysRng};
 
@@ -42,6 +43,14 @@ impl Pairing {
     /// escaping.
     pub fn qr_contents(&self) -> String {
         format!("WIFI:T:ADB;S:{};P:{};;", self.service_name, self.password)
+    }
+
+    /// QR code encoding [`Self::qr_contents`], with the lowest error
+    /// correction level, as Android Studio does: it is only ever shown on a
+    /// screen.
+    pub fn qr_code(&self) -> anyhow::Result<QrCode> {
+        QrCode::with_error_correction_level(self.qr_contents(), EcLevel::L)
+            .context("cannot encode the QR code")
     }
 }
 
