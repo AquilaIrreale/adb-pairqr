@@ -1,9 +1,15 @@
+mod pairing;
+mod util;
+
 use std::io::{self, IsTerminal};
+use std::process::ExitCode;
 
 use clap::{ArgAction, Parser};
-use tracing::Level;
+use tracing::{Level, debug, error};
 use tracing_subscriber::filter::Targets;
 use tracing_subscriber::prelude::*;
+
+use crate::pairing::Pairing;
 
 #[derive(Parser)]
 #[command(version, about)]
@@ -21,9 +27,22 @@ struct Cli {
     verbose: u8,
 }
 
-fn main() {
+fn main() -> ExitCode {
     let cli = Cli::parse();
     init_logging(cli.verbose);
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            error!("{err:#}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> anyhow::Result<()> {
+    let pairing = Pairing::generate()?;
+    debug!("QR code contents: {}", pairing.qr_contents());
+    Ok(())
 }
 
 /// Logs to stderr.

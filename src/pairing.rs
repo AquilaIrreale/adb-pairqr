@@ -1,0 +1,60 @@
+//! Credentials for pairing over Wi-Fi, as Android Studio generates them for
+//! its QR codes.
+
+use anyhow::Context;
+use rand::SeedableRng;
+use rand::rngs::{StdRng, SysRng};
+
+use crate::util::random_string;
+
+/// Identifies this tool's pairings, as `studio` does Android Studio's.
+const SERVICE_NAME_PREFIX: &str = env!("CARGO_PKG_NAME");
+const SERVICE_NAME_RANDOM_LEN: usize = 10;
+const SERVICE_NAME_ALPHABET: &str =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
+const PASSWORD_LEN: usize = 12;
+const PASSWORD_ALPHABET: &str =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-+/<>{}";
+
+/// Service name the device advertises once it has scanned the QR code, and
+/// password to pair with it.
+pub struct Pairing {
+    service_name: String,
+    password: String,
+}
+
+impl Pairing {
+    /// Generates random credentials, with a cryptographically secure
+    /// generator seeded from the operating system's random number source.
+    pub fn generate() -> anyhow::Result<Self> {
+        let mut rng = StdRng::try_from_rng(&mut SysRng)
+            .context("cannot get random numbers from the operating system")?;
+        Ok(Self {
+            service_name: format!(
+                "{SERVICE_NAME_PREFIX}-{}",
+                random_string(&mut rng, SERVICE_NAME_ALPHABET, SERVICE_NAME_RANDOM_LEN)
+            ),
+            password: random_string(&mut rng, PASSWORD_ALPHABET, PASSWORD_LEN),
+        })
+    }
+
+    /// Contents of the QR code. Neither alphabet has characters needing
+    /// escaping.
+    pub fn qr_contents(&self) -> String {
+        format!("WIFI:T:ADB;S:{};P:{};;", self.service_name, self.password)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn qr_contents() {
+        let pairing = Pairing {
+            service_name: "name".to_owned(),
+            password: "password".to_owned(),
+        };
+        assert_eq!(pairing.qr_contents(), "WIFI:T:ADB;S:name;P:password;;");
+    }
+}
