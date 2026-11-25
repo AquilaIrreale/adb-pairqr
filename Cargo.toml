@@ -2,8 +2,12 @@
 name = "adb-pairqr"
 version = "0.1.0"
 edition = "2024"
+description = "Pair Android devices for Wireless Debugging by QR code, as Android Studio does"
 
 [dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["std", "fmt", "ansi", "registry"] }
 
 [lints.clippy]
 pedantic = "warn"
