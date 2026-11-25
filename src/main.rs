@@ -1,13 +1,15 @@
+mod adb;
 mod pairing;
 mod util;
 
 use std::io::{self, IsTerminal, Write};
 use std::process::ExitCode;
 
+use adb_client::server::ADBServer;
 use anyhow::Context;
 use clap::{ArgAction, Parser};
 use qrcode::render::unicode::Dense1x2;
-use tracing::{Level, debug, error};
+use tracing::{Level, debug, error, info};
 use tracing_subscriber::filter::Targets;
 use tracing_subscriber::prelude::*;
 
@@ -45,7 +47,11 @@ fn run() -> anyhow::Result<()> {
     let pairing = Pairing::generate()?;
     debug!("QR code contents: {}", pairing.qr_contents());
     let image = pairing.qr_code()?.render::<Dense1x2>().build();
-    writeln!(io::stdout(), "{image}").context("cannot write the QR code")
+    writeln!(io::stdout(), "{image}").context("cannot write the QR code")?;
+    info!("Scan the QR code from Developer options, Wireless debugging, Pair device with QR code");
+    let address = adb::pair(&mut ADBServer::default(), &pairing)?;
+    info!("Paired with {address}");
+    Ok(())
 }
 
 /// Logs to stderr.

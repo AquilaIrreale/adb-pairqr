@@ -39,6 +39,16 @@ impl Pairing {
         })
     }
 
+    /// Name of the mDNS service the device advertises for pairing, once it
+    /// has scanned the QR code.
+    pub fn service_name(&self) -> &str {
+        &self.service_name
+    }
+
+    pub fn password(&self) -> &str {
+        &self.password
+    }
+
     /// Contents of the QR code. Neither alphabet has characters needing
     /// escaping.
     pub fn qr_contents(&self) -> String {
