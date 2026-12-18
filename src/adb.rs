@@ -5,7 +5,7 @@ use std::thread;
 use std::time::Duration;
 
 use adb_client::server::ADBServer;
-use anyhow::Context;
+use anyhow::{Context, ensure};
 use tracing::{debug, trace};
 
 use crate::pairing::Pairing;
@@ -15,6 +15,19 @@ use crate::pairing::Pairing;
 const PAIRING_SERVICE_TYPE: &str = "_adb-tls-pairing._tcp";
 /// How often to ask the ADB server whether the device has shown up.
 const POLL_INTERVAL: Duration = Duration::from_secs(5);
+
+/// Fails unless the ADB server can discover devices over mDNS, which pairing
+/// relies on.
+pub fn check_mdns(server: &mut ADBServer) -> anyhow::Result<()> {
+    let available = server
+        .mdns_check()
+        .context("cannot ask the ADB server whether mDNS discovery is available")?;
+    ensure!(
+        available,
+        "the ADB server's mDNS discovery is unavailable, see `adb mdns check`"
+    );
+    Ok(())
+}
 
 /// Waits for the device that scanned the QR code for `pairing` to advertise
 /// itself, however long it takes, then pairs with it. Returns the address it

@@ -44,6 +44,8 @@ fn main() -> ExitCode {
 }
 
 fn run() -> anyhow::Result<()> {
+    let mut server = ADBServer::default();
+    adb::check_mdns(&mut server)?;
     let pairing = Pairing::generate()?;
     debug!("QR code contents: {}", pairing.qr_contents());
     let image = pairing.qr_code()?.render::<Dense1x2>().build();
@@ -51,7 +53,7 @@ fn run() -> anyhow::Result<()> {
     info!(
         "Scan the QR code from Developer options > Wireless debugging > Pair device with QR code"
     );
-    let address = adb::pair(&mut ADBServer::default(), &pairing)?;
+    let address = adb::pair(&mut server, &pairing)?;
     info!("Paired with {address}");
     Ok(())
 }
