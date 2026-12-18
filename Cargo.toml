@@ -3,6 +3,7 @@ name = "adb-pairqr"
 version = "0.1.0"
 edition = "2024"
 description = "Pair Android devices for Wireless Debugging by QR code, as Android Studio does"
+license = "GPL-3.0-or-later"
 
 [dependencies]
 adb_client = { version = "4.0.1", default-features = false }

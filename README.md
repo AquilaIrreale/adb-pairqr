@@ -76,3 +76,12 @@ with status 0 once paired, 1 on any error.
 - IPv4 only: the ADB server only reports IPv4 addresses for the services it
   discovers.
 - It doesn't connect to the device after pairing.
+
+## License
+
+Copyright (C) 2026 Simone Cimarelli
+
+adb-pairqr is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. It comes with no warranty. See [LICENSE](LICENSE) for the full text.
