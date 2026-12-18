@@ -45,6 +45,12 @@ debugging > Pair device with QR code, and scan. Once paired, connect with
 - **A single native binary**, no runtime or packages to install besides adb
   itself.
 
+## Installing
+
+```
+cargo install --locked adb-pairqr
+```
+
 ## Usage
 
 ```
