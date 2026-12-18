@@ -1,6 +1,6 @@
 //! Pairing through the ADB server, which discovers devices over mDNS.
 
-use std::net::SocketAddrV4;
+use std::net::{Ipv4Addr, SocketAddrV4};
 use std::thread;
 use std::time::Duration;
 
@@ -10,18 +10,55 @@ use tracing::{debug, trace};
 
 use crate::pairing::Pairing;
 
+/// ADB server's address unless given otherwise, as in adb.
+const DEFAULT_HOST: Ipv4Addr = Ipv4Addr::LOCALHOST;
+const DEFAULT_PORT: u16 = 5037;
+
 /// mDNS service type devices advertise while waiting to be paired, as the ADB
 /// server reports it.
 const PAIRING_SERVICE_TYPE: &str = "_adb-tls-pairing._tcp";
 /// How often to ask the ADB server whether the device has shown up.
 const POLL_INTERVAL: Duration = Duration::from_secs(5);
 
+/// The ADB server at `host` and `port`, defaulting to adb's own defaults.
+///
+/// Only when neither is given is the server started if it isn't running, as
+/// `adb_client` does with a plain `adb start-server`, which can't be told where
+/// to listen. Otherwise, fails if `adb_client` would start it, that is if the
+/// address is local and no server is running there. A remote server that isn't
+/// reachable fails on the first request instead.
+pub fn server(host: Option<Ipv4Addr>, port: Option<u16>) -> anyhow::Result<ADBServer> {
+    if host.is_none() && port.is_none() {
+        return Ok(ADBServer::default());
+    }
+    let address = SocketAddrV4::new(host.unwrap_or(DEFAULT_HOST), port.unwrap_or(DEFAULT_PORT));
+    debug!("ADB server at {address}");
+    let server = ADBServer::new(address);
+    ensure!(
+        !server.should_start_server(),
+        "no ADB server is running at {address} (it's only started automatically when \
+         neither -H nor -P is given)"
+    );
+    Ok(server)
+}
+
+/// Address of `server`, also when created with [`ADBServer::default`], whose
+/// address is the same as ours.
+fn address(server: &ADBServer) -> SocketAddrV4 {
+    server
+        .socket_addr()
+        .unwrap_or(SocketAddrV4::new(DEFAULT_HOST, DEFAULT_PORT))
+}
+
 /// Fails unless the ADB server can discover devices over mDNS, which pairing
 /// relies on.
 pub fn check_mdns(server: &mut ADBServer) -> anyhow::Result<()> {
-    let available = server
-        .mdns_check()
-        .context("cannot ask the ADB server whether mDNS discovery is available")?;
+    let available = server.mdns_check().with_context(|| {
+        format!(
+            "cannot ask the ADB server at {} whether mDNS discovery is available",
+            address(server)
+        )
+    })?;
     ensure!(
         available,
         "the ADB server's mDNS discovery is unavailable, see `adb mdns check`"

@@ -48,11 +48,14 @@ debugging > Pair device with QR code, and scan. Once paired, connect with
 ## Usage
 
 ```
-adb-pairqr [-v | -vv | -vvv]
+adb-pairqr [-v | -vv | -vvv] [-H IPV4] [-P PORT]
 ```
 
 - `-v` logs adb-pairqr's debug messages, `-vv` those of its dependencies too,
   `-vvv` everything.
+- `-H` and `-P` set the ADB server's IPv4 address and port, by default
+  127.0.0.1 and 5037. The server is started if it isn't running only when
+  neither is given.
 
 The QR code goes to stdout, everything else to stderr. When stdout isn't a
 terminal, the QR code is written without colours, block characters as dark
@@ -64,7 +67,8 @@ with status 0 once paired, 1 on any error.
 ## Requirements
 
 - An ADB server with mDNS discovery available (`adb mdns check`). If none is
-  running, `adb` must be in `PATH` to start one.
+  running, and neither `-H` nor `-P` is given, `adb` must be in `PATH` to
+  start one.
 - A device with Android 11 or later, on the same network.
 
 ## Limitations
@@ -72,4 +76,3 @@ with status 0 once paired, 1 on any error.
 - IPv4 only: the ADB server only reports IPv4 addresses for the services it
   discovers.
 - It doesn't connect to the device after pairing.
-- It talks to the ADB server on `localhost:5037` only.

@@ -3,9 +3,9 @@ mod pairing;
 mod util;
 
 use std::io::{self, IsTerminal, Write};
+use std::net::Ipv4Addr;
 use std::process::ExitCode;
 
-use adb_client::server::ADBServer;
 use anyhow::Context;
 use clap::{ArgAction, Parser};
 use qrcode::render::unicode::Dense1x2;
@@ -36,12 +36,20 @@ struct Cli {
         ),
     )]
     verbose: u8,
+    /// IPv4 address of the ADB server [default: 127.0.0.1]. Disables starting
+    /// the server if it isn't running
+    #[arg(short = 'H', long, value_name = "IPV4")]
+    host: Option<Ipv4Addr>,
+    /// Port of the ADB server [default: 5037]. Disables starting the server if
+    /// it isn't running
+    #[arg(short = 'P', long)]
+    port: Option<u16>,
 }
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
     init_logging(cli.verbose);
-    match run() {
+    match run(&cli) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             error!("{err:#}");
@@ -50,8 +58,8 @@ fn main() -> ExitCode {
     }
 }
 
-fn run() -> anyhow::Result<()> {
-    let mut server = ADBServer::default();
+fn run(cli: &Cli) -> anyhow::Result<()> {
+    let mut server = adb::server(cli.host, cli.port)?;
     adb::check_mdns(&mut server)?;
     let pairing = Pairing::generate()?;
     debug!("QR code contents: {}", pairing.qr_contents());
