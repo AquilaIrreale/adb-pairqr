@@ -9,11 +9,18 @@ use adb_client::server::ADBServer;
 use anyhow::Context;
 use clap::{ArgAction, Parser};
 use qrcode::render::unicode::Dense1x2;
-use tracing::{Level, debug, error, info};
+use termcolor::{BufferWriter, Color, ColorChoice, ColorSpec, WriteColor};
+use tracing::{Level, debug, error, info, warn};
 use tracing_subscriber::filter::Targets;
 use tracing_subscriber::prelude::*;
 
 use crate::pairing::Pairing;
+
+/// Black in the 256-colour palette. Unlike the basic black, terminal themes
+/// don't usually redefine it.
+const BLACK: Color = Color::Ansi256(16);
+/// White in the 256-colour palette, see [`BLACK`].
+const WHITE: Color = Color::Ansi256(231);
 
 #[derive(Parser)]
 #[command(version, about)]
@@ -49,13 +56,47 @@ fn run() -> anyhow::Result<()> {
     let pairing = Pairing::generate()?;
     debug!("QR code contents: {}", pairing.qr_contents());
     let image = pairing.qr_code()?.render::<Dense1x2>().build();
-    writeln!(io::stdout(), "{image}").context("cannot write the QR code")?;
+    print_qr_code(&image).context("cannot write the QR code")?;
     info!(
         "Scan the QR code from Developer options > Wireless debugging > Pair device with QR code"
     );
     let address = adb::pair(&mut server, &pairing)?;
     info!("Paired with {address}");
     Ok(())
+}
+
+/// Prints a rendered QR code on stdout, in one write. On a terminal, it is
+/// explicitly black on white, as QR codes are meant to be, whatever the
+/// terminal's theme. Colours are reset at the end of each line, so that
+/// nothing else gets the background colour. Elsewhere, there's no telling how
+/// it will be viewed: it's printed without colours, with the block characters
+/// as dark modules, as on paper.
+fn print_qr_code(image: &str) -> io::Result<()> {
+    let choice = if io::stdout().is_terminal() {
+        ColorChoice::Always
+    } else {
+        warn!(
+            "stdout is not a terminal: the QR code is printed without colours, so it may look \
+             inverted if viewed in a dark-themed application"
+        );
+        ColorChoice::Never
+    };
+    let writer = BufferWriter::stdout(choice);
+    let mut buffer = writer.buffer();
+    let mut colors = ColorSpec::new();
+    colors.set_fg(Some(BLACK)).set_bg(Some(WHITE));
+    // Keep the QR code clear of whatever is around it, in the terminal's own
+    // colours, so that it doesn't look cramped on dark themes.
+    writeln!(buffer)?;
+    for line in image.lines() {
+        buffer.write_all(b"  ")?;
+        buffer.set_color(&colors)?;
+        buffer.write_all(line.as_bytes())?;
+        buffer.reset()?;
+        writeln!(buffer)?;
+    }
+    writeln!(buffer)?;
+    writer.print(&buffer)
 }
 
 /// Logs to stderr.
