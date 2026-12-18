@@ -48,7 +48,9 @@ fn run() -> anyhow::Result<()> {
     debug!("QR code contents: {}", pairing.qr_contents());
     let image = pairing.qr_code()?.render::<Dense1x2>().build();
     writeln!(io::stdout(), "{image}").context("cannot write the QR code")?;
-    info!("Scan the QR code from Developer options, Wireless debugging, Pair device with QR code");
+    info!(
+        "Scan the QR code from Developer options > Wireless debugging > Pair device with QR code"
+    );
     let address = adb::pair(&mut ADBServer::default(), &pairing)?;
     info!("Paired with {address}");
     Ok(())
